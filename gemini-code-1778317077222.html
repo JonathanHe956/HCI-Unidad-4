@@ -1,0 +1,345 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Trivia Definitiva HCI - U4</title>
+    <style>
+        :root {
+            --primary: #2563eb;
+            --primary-hover: #1d4ed8;
+            --success: #10b981;
+            --danger: #ef4444;
+            --bg: #f8fafc;
+            --card-bg: #ffffff;
+            --text-main: #1e293b;
+            --text-muted: #64748b;
+        }
+
+        * {
+            box-sizing: border-box;
+            font-family: 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
+            -webkit-tap-highlight-color: transparent;
+        }
+
+        body {
+            background-color: var(--bg);
+            color: var(--text-main);
+            margin: 0;
+            padding: 16px;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+        }
+
+        .game-container {
+            background-color: var(--card-bg);
+            border-radius: 16px;
+            box-shadow: 0 4px 20px rgba(0, 0, 0, 0.05);
+            width: 100%;
+            max-width: 500px;
+            padding: 24px;
+            position: relative;
+            overflow: hidden;
+        }
+
+        .header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 20px;
+            border-bottom: 2px solid #e2e8f0;
+            padding-bottom: 12px;
+        }
+
+        .progress-text {
+            font-weight: bold;
+            color: var(--primary);
+            font-size: 1.1rem;
+        }
+
+        .score-text {
+            font-weight: bold;
+            color: var(--text-muted);
+        }
+
+        .question-box {
+            background-color: #f1f5f9;
+            padding: 20px;
+            border-radius: 12px;
+            border-left: 4px solid var(--primary);
+            margin-bottom: 24px;
+            font-size: 1.1rem;
+            line-height: 1.5;
+            min-height: 120px;
+            display: flex;
+            align-items: center;
+        }
+
+        .options-grid {
+            display: flex;
+            flex-direction: column;
+            gap: 12px;
+        }
+
+        .option-btn {
+            background-color: var(--card-bg);
+            border: 2px solid #e2e8f0;
+            border-radius: 12px;
+            padding: 16px;
+            font-size: 1rem;
+            color: var(--text-main);
+            cursor: pointer;
+            transition: all 0.2s ease;
+            text-align: left;
+            font-weight: 500;
+        }
+
+        .option-btn:hover {
+            border-color: var(--primary);
+            background-color: #eff6ff;
+        }
+
+        .option-btn:disabled {
+            cursor: not-allowed;
+        }
+
+        .option-btn.correct {
+            background-color: var(--success);
+            border-color: var(--success);
+            color: white;
+        }
+
+        .option-btn.wrong {
+            background-color: var(--danger);
+            border-color: var(--danger);
+            color: white;
+        }
+
+        .result-screen {
+            display: none;
+            text-align: center;
+            padding: 20px 0;
+        }
+
+        .result-screen h2 {
+            font-size: 2rem;
+            margin-bottom: 10px;
+        }
+
+        .final-score {
+            font-size: 4rem;
+            font-weight: bold;
+            color: var(--primary);
+            margin: 20px 0;
+        }
+
+        .restart-btn {
+            background-color: var(--primary);
+            color: white;
+            border: none;
+            border-radius: 12px;
+            padding: 16px 32px;
+            font-size: 1.2rem;
+            font-weight: bold;
+            cursor: pointer;
+            width: 100%;
+            margin-top: 20px;
+            transition: background-color 0.2s;
+        }
+
+        .restart-btn:hover {
+            background-color: var(--primary-hover);
+        }
+
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(10px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+        
+        .fade-in {
+            animation: fadeIn 0.4s ease forwards;
+        }
+    </style>
+</head>
+<body>
+
+    <div class="game-container">
+        <div id="game-screen">
+            <div class="header">
+                <div class="progress-text">Pregunta <span id="current-q">1</span>/<span id="total-q">0</span></div>
+                <div class="score-text">Puntos: <span id="score">0</span></div>
+            </div>
+            
+            <div class="question-box fade-in" id="question-text">
+                Cargando pregunta...
+            </div>
+
+            <div class="options-grid fade-in" id="options-container">
+            </div>
+        </div>
+
+        <div id="result-screen" class="result-screen">
+            <h2 id="result-title">¡Evaluación Completada!</h2>
+            <p>Tu calificación final es:</p>
+            <div class="final-score" id="final-score-text">0/0</div>
+            <p id="result-message" style="font-size: 1.1rem; color: var(--text-muted);"></p>
+            <button class="restart-btn" onclick="iniciarJuego()">Volver a Jugar</button>
+        </div>
+    </div>
+
+    <script>
+        const datos = [
+            { concepto: "Usabilidad (Meta)", definicion: "Representa aquello que se pretende mejorar en cualquier proyecto de tecnología interactiva (ISO 9241-11). Es crucial medir su cumplimiento." },
+            { concepto: "Mirada crítica", definicion: "Feedback que consiste en la opinión basada en la experiencia de las personas sobre un diseño. No solo evalúa la apariencia, sino cómo se sintieron al interactuar." },
+            { concepto: "Tipos principales de evaluación con personas", definicion: "Evaluación por expertos en el uso (usuarios objetivo y stakeholders); y evaluación por expertos técnicos." },
+            { concepto: "Momentos clave para feedback técnico", definicion: "1. Antes de mostrar prototipos. 2. Previo al rediseño (para saber qué cambiar). 3. Antes o después del lanzamiento (para pulir bordes ásperos)." },
+            { concepto: "Evaluación Heurística (EH)", definicion: "Método de inspección para la evaluación de la usabilidad en interfaces existentes usando un conjunto predefinido de principios o guías." },
+            { concepto: "Características clave de heurísticas de Nielsen", definicion: "Generalidad (evalúan prácticamente cualquier interfaz) y Flexibilidad (aplicables en cualquier contexto de proyecto)." },
+            { concepto: "5 acciones para la Evaluación Heurística", definicion: "1. Definir conjunto. 2. Preevaluación. 3. Evaluación. 4. Severity Rating. 5. Debriefing." },
+            { concepto: "Severity Rating", definicion: "Estrategia de la evaluación heurística que determina qué tan severo es un problema de usabilidad, facilitando la asignación de recursos según su prioridad." },
+            { concepto: "Factores de severidad", definicion: "La combinación de Impacto (fácil/difícil de superar), Persistencia (vuelve a presentarse) y Frecuencia (habitual/poco común) establece el grado de severidad." },
+            { concepto: "Debriefing", definicion: "Análisis de las evaluaciones por parte del equipo de diseño en conjunto con los participantes." },
+            { concepto: "User Testing", definicion: "Estrategia por excelencia para evaluaciones con usuarios objetivo. Identifica problemas recolectando datos cuantitativos y estableciendo satisfacción." },
+            { concepto: "Tipos básicos de User Testing", definicion: "En ambiente controlado (En el Lab) y en ambiente natural (In the wild)." },
+            { concepto: "Laboratorio de usabilidad", definicion: "Ambiente controlado donde se observan y analizan las interacciones para mejorar el diseño y la funcionalidad." },
+            { concepto: "Principales laboratorios en México", definicion: "UsaLab (UTM, Huajuapan de León) y NeUX Lab." },
+            { concepto: "4 acciones del User Testing", definicion: "Planificación, Reclutamiento, Evaluación y Entrevista final." },
+            { concepto: "Fase de UT: Planificación", definicion: "En esta fase se establecen aspectos como: las tareas a realizar y el tiempo para la duración de la prueba." },
+            { concepto: "Fase de UT: Evaluación", definicion: "En esta fase los participantes usan el diseño realizando un conjunto de tareas y se registra su comportamiento." },
+            { concepto: "Thinking Aloud", definicion: "Método mediante el cual se pide a los participantes verbalizar sus pensamientos, acciones y emociones mientras interactúan." },
+            { concepto: "Usability Engineering (Jakob Nielsen)", definicion: "3-5 Participantes evaluadores logran encontrar entre el 75% y 85% de los problemas de usabilidad." },
+            { concepto: "Ejemplos de Heurísticas de Nielsen", definicion: "Error prevention, Help and documentation, User control and freedom, Consistency and standards." }
+        ];
+
+        let preguntasMezcladas = [];
+        let preguntaActualIndex = 0;
+        let puntaje = 0;
+
+        const gameScreen = document.getElementById('game-screen');
+        const resultScreen = document.getElementById('result-screen');
+        const questionText = document.getElementById('question-text');
+        const optionsContainer = document.getElementById('options-container');
+        const currentQSpan = document.getElementById('current-q');
+        const totalQSpan = document.getElementById('total-q');
+        const scoreSpan = document.getElementById('score');
+
+        function mezclarArray(array) {
+            let currentIndex = array.length, randomIndex;
+            while (currentIndex != 0) {
+                randomIndex = Math.floor(Math.random() * currentIndex);
+                currentIndex--;
+                [array[currentIndex], array[randomIndex]] = [array[randomIndex], array[currentIndex]];
+            }
+            return array;
+        }
+
+        function iniciarJuego() {
+            gameScreen.style.display = 'block';
+            resultScreen.style.display = 'none';
+            puntaje = 0;
+            preguntaActualIndex = 0;
+            scoreSpan.innerText = puntaje;
+            totalQSpan.innerText = datos.length;
+            
+            preguntasMezcladas = mezclarArray([...datos]);
+            mostrarPregunta();
+        }
+
+        function mostrarPregunta() {
+            questionText.classList.remove('fade-in');
+            optionsContainer.classList.remove('fade-in');
+            void questionText.offsetWidth; 
+            questionText.classList.add('fade-in');
+            optionsContainer.classList.add('fade-in');
+
+            currentQSpan.innerText = preguntaActualIndex + 1;
+            const preguntaActual = preguntasMezcladas[preguntaActualIndex];
+            
+            if(preguntaActual.definicion.length < 50) {
+                questionText.innerHTML = `<strong>¿Cuál es el concepto para:</strong><br><br><em>"${preguntaActual.concepto}"?</em>`;
+                let opciones = [preguntaActual.definicion];
+                let opcionesIncorrectas = datos.filter(d => d.concepto !== preguntaActual.concepto);
+                opcionesIncorrectas = mezclarArray(opcionesIncorrectas).slice(0, 3);
+                opcionesIncorrectas.forEach(op => opciones.push(op.definicion));
+                opciones = mezclarArray(opciones);
+
+                optionsContainer.innerHTML = '';
+                opciones.forEach(opcion => {
+                    const btn = document.createElement('button');
+                    btn.className = 'option-btn';
+                    btn.innerText = opcion;
+                    btn.onclick = () => verificarRespuesta(btn, opcion, preguntaActual.definicion);
+                    optionsContainer.appendChild(btn);
+                });
+            } else {
+                questionText.innerHTML = `<strong>Identifica el concepto:</strong><br><br><em>"${preguntaActual.definicion}"</em>`;
+                let opciones = [preguntaActual.concepto];
+                let opcionesIncorrectas = datos.filter(d => d.concepto !== preguntaActual.concepto);
+                opcionesIncorrectas = mezclarArray(opcionesIncorrectas).slice(0, 3);
+                opcionesIncorrectas.forEach(op => opciones.push(op.concepto));
+                opciones = mezclarArray(opciones);
+
+                optionsContainer.innerHTML = '';
+                opciones.forEach(opcion => {
+                    const btn = document.createElement('button');
+                    btn.className = 'option-btn';
+                    btn.innerText = opcion;
+                    btn.onclick = () => verificarRespuesta(btn, opcion, preguntaActual.concepto);
+                    optionsContainer.appendChild(btn);
+                });
+            }
+        }
+
+        function verificarRespuesta(btnSeleccionado, respuestaUsuario, respuestaCorrecta) {
+            const botones = optionsContainer.querySelectorAll('.option-btn');
+            botones.forEach(btn => btn.disabled = true);
+
+            if (respuestaUsuario === respuestaCorrecta) {
+                btnSeleccionado.classList.add('correct');
+                puntaje++;
+                scoreSpan.innerText = puntaje;
+            } else {
+                btnSeleccionado.classList.add('wrong');
+                botones.forEach(btn => {
+                    if (btn.innerText === respuestaCorrecta) {
+                        btn.classList.add('correct');
+                    }
+                });
+            }
+
+            setTimeout(() => {
+                preguntaActualIndex++;
+                if (preguntaActualIndex < preguntasMezcladas.length) {
+                    mostrarPregunta();
+                } else {
+                    mostrarResultados();
+                }
+            }, 1800);
+        }
+
+        function mostrarResultados() {
+            gameScreen.style.display = 'none';
+            resultScreen.style.display = 'block';
+            
+            document.getElementById('final-score-text').innerText = `${puntaje}/${datos.length}`;
+            
+            const mensajeEl = document.getElementById('result-message');
+            const porcentaje = (puntaje / datos.length) * 100;
+            
+            if (porcentaje === 100) {
+                mensajeEl.innerText = "¡Excelente! 100 seguro en el examen de HCI. 🏆";
+            } else if (porcentaje >= 80) {
+                mensajeEl.innerText = "¡Muy bien! Estás preparadísimo. 🚀";
+            } else if (porcentaje >= 60) {
+                mensajeEl.innerText = "Buen intento, un repaso más y quedará al 100%. 📚";
+            } else {
+                mensajeEl.innerText = "A seguir estudiando, ¡tú puedes! 💪";
+            }
+        }
+
+        iniciarJuego();
+    </script>
+</body>
+</html>
